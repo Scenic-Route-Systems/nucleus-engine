@@ -80,7 +80,7 @@ public class SfdcCrmService implements CrmService {
 
   @Override
   public boolean isConfigured(Environment env) {
-    return !Strings.isNullOrEmpty(env.getConfig().salesforce.username);
+    return !Strings.isNullOrEmpty(env.getConfig().salesforce.myDomainUrl);
   }
 
   @Override
@@ -2422,7 +2422,7 @@ public class SfdcCrmService implements CrmService {
         (String) sObject.getField("RecordTypeId"),
         (String) sObject.getChild("RecordType").getField("Name"),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/Campaign/" + sObject.getField("Id") + "/view"
+        sfdcClient.getMyDomainUrl() + "/lightning/r/Campaign/" + sObject.getField("Id") + "/view"
     );
   }
 
@@ -2480,7 +2480,7 @@ public class SfdcCrmService implements CrmService {
         (String) sObject.getField("Type"),
         (String) sObject.getField("Website"),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/Account/" + sObject.getField("Id") + "/view"
+        sfdcClient.getMyDomainUrl() + "/lightning/r/Account/" + sObject.getField("Id") + "/view"
     );
   }
 
@@ -2604,7 +2604,7 @@ public class SfdcCrmService implements CrmService {
         totalDonationAmountLy,
         (String) sObject.getField("npe01__WorkPhone__c"),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/Contact/" + sObject.getField("Id") + "/view",
+        sfdcClient.getMyDomainUrl() + "/lightning/r/Contact/" + sObject.getField("Id") + "/view",
         sObject::getField
     );
   }
@@ -2702,7 +2702,7 @@ public class SfdcCrmService implements CrmService {
         (String) sObject.getField("OwnerId"),
         (String) sObject.getField("RecordTypeId"),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/Opportunity/" + sObject.getField("Id") + "/view"
+        sfdcClient.getMyDomainUrl() + "/lightning/r/Opportunity/" + sObject.getField("Id") + "/view"
     );
   }
 
@@ -2750,7 +2750,7 @@ public class SfdcCrmService implements CrmService {
         getZonedDateFromDateString(getStringField(sObject, "npe03__Next_Payment_Date__c"), env.getConfig().timezoneId),
         getZonedDateFromDateString(getStringField(sObject, "Npe03__Date_Established__c"), env.getConfig().timezoneId),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/npe03__Recurring_Donation__c/" + sObject.getField("Id") + "/view"
+        sfdcClient.getMyDomainUrl() + "/lightning/r/npe03__Recurring_Donation__c/" + sObject.getField("Id") + "/view"
     );
   }
 
@@ -2794,7 +2794,7 @@ public class SfdcCrmService implements CrmService {
         null, // Calendar dueDate,
         getStringField(sObject, env.getConfig().salesforce.fieldDefinitions.activityExternalReference),
         sObject,
-        "https://" + env.getConfig().salesforce.url + "/lightning/r/Task/" + sObject.getField("Id") + "/view"
+        sfdcClient.getMyDomainUrl() + "/lightning/r/Task/" + sObject.getField("Id") + "/view"
     );
   }
 

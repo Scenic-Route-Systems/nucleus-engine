@@ -20,14 +20,8 @@ import com.sforce.soap.partner.sobject.SObject;
 import com.sforce.ws.ConnectionException;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.ArrayUtils;
-import org.jruby.embed.LocalContextScope;
-import org.jruby.embed.PathType;
-import org.jruby.embed.ScriptingContainer;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,21 +41,8 @@ import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
 
 public class SfdcClient extends SFDCPartnerAPIClient {
 
-  public static final String AUTH_URL_PRODUCTION = "https://login.salesforce.com/services/Soap/u/55.0/";
-  public static final String AUTH_URL_SANDBOX = "https://test.salesforce.com/services/Soap/u/55.0/";
-
   // SOQL has a 100k char limit for queries, so we're arbitrarily defining the page sizes...
   protected static final int MAX_ID_QUERY_LIST_SIZE = 500;
-
-  protected static final String AUTH_URL;
-  static {
-    String profile = System.getenv("PROFILE");
-    if ("production".equalsIgnoreCase(profile)) {
-      AUTH_URL = AUTH_URL_PRODUCTION;
-    } else {
-      AUTH_URL = AUTH_URL_SANDBOX;
-    }
-  }
 
   protected final Environment env;
 
@@ -77,26 +58,17 @@ public class SfdcClient extends SFDCPartnerAPIClient {
   public SfdcClient(Environment env) {
     this(
         env,
-        env.getConfig().salesforce.username,
-        env.getConfig().salesforce.password,
-        env.getConfig().salesforce.sandbox
+        env.getConfig().salesforce.clientId,
+        env.getConfig().salesforce.clientSecret,
+        env.getConfig().salesforce.myDomainUrl
     );
   }
 
-  public SfdcClient(Environment env, String username, String password) {
-    this(
-        env,
-        username,
-        password,
-        env.getConfig().salesforce.sandbox
-    );
-  }
-
-  public SfdcClient(Environment env, String username, String password, boolean isSandbox) {
+  public SfdcClient(Environment env, String clientId, String clientSecret, String myDomainUrl) {
     super(
-        username,
-        password,
-        isSandbox ? AUTH_URL_SANDBOX : AUTH_URL_PRODUCTION
+        clientId,
+        clientSecret,
+        myDomainUrl
     );
     this.env = env;
 
@@ -346,21 +318,23 @@ public class SfdcClient extends SFDCPartnerAPIClient {
   }
 
   protected String downloadReportAsString(String reportId) throws IOException {
-    env.logJobInfo("downloading report file from SFDC...");
-
-    // using jruby to kick off the ruby script -- see https://github.com/carojkov/salesforce-export-downloader
-    ScriptingContainer container = new ScriptingContainer(LocalContextScope.THREADSAFE);
-    container.getEnvironment().put("SFDC_USERNAME", env.getConfig().salesforce.username);
-    container.getEnvironment().put("SFDC_PASSWORD", env.getConfig().salesforce.password);
-    container.getEnvironment().put("SFDC_URL", env.getConfig().salesforce.url);
-    container.getEnvironment().put("SFDC_REPORT_ID", reportId);
-    container.runScriptlet(PathType.CLASSPATH, "salesforce-downloader/salesforce-report.rb");
-    container.terminate();
-
-    env.logJobInfo("report downloaded!");
-
-    File reportFile = new File("report-salesforce/" + reportId + ".csv");
-    return Files.readString(reportFile.toPath(), StandardCharsets.UTF_8);
+    // TODO
+    throw new RuntimeException("downloadReportAsString not yet re-implemented for sfdc oauth");
+//    env.logJobInfo("downloading report file from SFDC...");
+//
+//    // using jruby to kick off the ruby script -- see https://github.com/carojkov/salesforce-export-downloader
+//    ScriptingContainer container = new ScriptingContainer(LocalContextScope.THREADSAFE);
+//    container.getEnvironment().put("SFDC_USERNAME", env.getConfig().salesforce.username);
+//    container.getEnvironment().put("SFDC_PASSWORD", env.getConfig().salesforce.password);
+//    container.getEnvironment().put("SFDC_URL", env.getConfig().salesforce.url);
+//    container.getEnvironment().put("SFDC_REPORT_ID", reportId);
+//    container.runScriptlet(PathType.CLASSPATH, "salesforce-downloader/salesforce-report.rb");
+//    container.terminate();
+//
+//    env.logJobInfo("report downloaded!");
+//
+//    File reportFile = new File("report-salesforce/" + reportId + ".csv");
+//    return Files.readString(reportFile.toPath(), StandardCharsets.UTF_8);
   }
 
   public List<SObject> getContactsByOpportunityName(String opportunityName, String... extraFields) throws ConnectionException, InterruptedException {

@@ -222,8 +222,7 @@ public class EnvironmentConfig implements Serializable {
     public boolean donationHasRecordTypes = true;
     public boolean accountCampaignMembers = false;
 
-    public boolean sandbox = false;
-    public String url = "";
+    public String myDomainUrl = "";
     public String forceUrl = "";
 
     public CRMFieldDefinitions fieldDefinitions = new CRMFieldDefinitions();

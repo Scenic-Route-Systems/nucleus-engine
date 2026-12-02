@@ -72,7 +72,7 @@ public abstract class AbstractMockTest {
     }
 
     @Override
-    public SfdcClient sfdcClient(String username, String password, boolean isSandbox) {
+    public SfdcClient sfdcClient(String clientId, String clientSecret, String myDomainUrl) {
       return sfdcClientMock;
     }
 

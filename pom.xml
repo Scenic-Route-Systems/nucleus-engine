@@ -11,11 +11,11 @@
   <parent>
     <groupId>com.impactupgrade</groupId>
     <artifactId>nucleus-parent</artifactId>
-    <version>2.0.0-SNAPSHOT</version>
+    <version>2.1.0-SNAPSHOT</version>
   </parent>
 
   <artifactId>nucleus-engine</artifactId>
-  <version>4.0.0-SNAPSHOT</version>
+  <version>4.1.0-SNAPSHOT</version>
 
   <name>Impact Nucleus: Engine</name>
   <description>TODO</description>
@@ -42,21 +42,6 @@
       <organizationUrl>https://scenicroute.systems/</organizationUrl>
     </developer>
   </developers>
-
-  <build>
-    <plugins>
-      <!-- Allows the example to be run via 'mvn compile exec:java' -->
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>exec-maven-plugin</artifactId>
-        <version>1.6.0</version>
-        <configuration>
-          <mainClass>com.impactupgrade.nucleus.App</mainClass>
-          <includePluginDependencies>false</includePluginDependencies>
-        </configuration>
-      </plugin>
-    </plugins>
-  </build>
 
   <repositories>
     <!-- allow sonatype snapshots, primarily for open source SDKs from Scenic Route Systems -->

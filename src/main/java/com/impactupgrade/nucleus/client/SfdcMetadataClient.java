@@ -50,19 +50,17 @@ import java.util.stream.Collectors;
 public class SfdcMetadataClient {
 
   protected final Environment env;
-  private final String username;
-  private final String password;
-  private final boolean isSandbox;
+  private final String clientId;
+  private final String clientSecret;
+  private final String myDomainUrl;
 
   // Keep it simple and build on-demand, since this is rarely used! But if caching is needed, see the
   // approach in SFDCPartnerAPIClient.
   public MetadataConnection metadataConn() throws ConnectionException {
     ConnectorConfig metadataConfig = new ConnectorConfig();
-    metadataConfig.setUsername(username);
-    metadataConfig.setPassword(password);
-    // Oh, Salesforce. We must call the login endpoint to obtain the metadataServerUrl and sessionId.
-    // No idea why this isn't generated as a part of the connection, like Enterprise WSDL does it...
-    LoginResult loginResult = env.sfdcClient(username, password, isSandbox).login();
+    // login() fetches an OAuth access token and returns it as the sessionId, along with the metadataServerUrl.
+    // Supplying both tells WSC to skip its own SOAP login() call.
+    LoginResult loginResult = env.sfdcClient(clientId, clientSecret, myDomainUrl).login();
     metadataConfig.setServiceEndpoint(loginResult.getMetadataServerUrl());
     metadataConfig.setSessionId(loginResult.getSessionId());
     return Connector.newConnection(metadataConfig);
@@ -71,15 +69,12 @@ public class SfdcMetadataClient {
   /**
    * We need to support logging in on an as-needed basis, rather than always using a single user. QBWC sends a specific
    * SFDC username/password, and foreseeably we'll need a similar concept for other integration points.
-   *
-   * @param username
-   * @param password
    */
-  public SfdcMetadataClient(Environment env, String username, String password, boolean isSandbox) {
+  public SfdcMetadataClient(Environment env, String clientId, String clientSecret, String myDomainUrl) {
     this.env = env;
-    this.username = username;
-    this.password = password;
-    this.isSandbox = isSandbox;
+    this.clientId = clientId;
+    this.clientSecret = clientSecret;
+    this.myDomainUrl = myDomainUrl;
   }
 
   /**
@@ -87,9 +82,9 @@ public class SfdcMetadataClient {
    */
   public SfdcMetadataClient(Environment env) {
     this.env = env;
-    username = env.getConfig().salesforce.username;
-    password = env.getConfig().salesforce.password;
-    isSandbox = env.getConfig().salesforce.sandbox;
+    clientId = env.getConfig().salesforce.clientId;
+    clientSecret = env.getConfig().salesforce.clientSecret;
+    myDomainUrl = env.getConfig().salesforce.myDomainUrl;
   }
 
   /**

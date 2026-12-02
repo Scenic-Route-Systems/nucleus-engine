@@ -30,10 +30,9 @@ public class DonorPerfectToSalesforce {
       public EnvironmentConfig getConfig() {
         EnvironmentConfig envConfig = new EnvironmentConfig();
         envConfig.crmPrimary = "salesforce";
-        envConfig.salesforce.sandbox = false;
-        envConfig.salesforce.url = "TODO";
-        envConfig.salesforce.username = "TODO";
-        envConfig.salesforce.password = "TODO";
+        envConfig.salesforce.clientId = "TODO";
+        envConfig.salesforce.clientSecret = "TODO";
+        envConfig.salesforce.myDomainUrl = "TODO";
         envConfig.salesforce.enhancedRecurringDonations = true;
         envConfig.salesforce.npsp = true;
         envConfig.timezoneId = "America/Indiana/Indianapolis";

@@ -32,10 +32,9 @@ public class MergeSfdcDuplicateContacts {
       public EnvironmentConfig getConfig() {
         EnvironmentConfig envConfig = new EnvironmentConfig();
         envConfig.crmPrimary = "salesforce";
-        envConfig.salesforce.sandbox = false;
-        envConfig.salesforce.url = "TODO";
-        envConfig.salesforce.username = "TODO";
-        envConfig.salesforce.password = "TODO";
+        envConfig.salesforce.clientId = "TODO";
+        envConfig.salesforce.clientSecret = "TODO";
+        envConfig.salesforce.myDomainUrl = "TODO";
         envConfig.salesforce.npsp = true;
         envConfig.salesforce.enhancedRecurringDonations = true;
         return envConfig;

@@ -239,7 +239,7 @@ public class Environment {
   public FactsClient factsClient() { return new FactsClient(this); }
   public MailchimpClient mailchimpClient(EnvironmentConfig.CommunicationPlatform mailchimpConfig) { return new MailchimpClient(mailchimpConfig, this); }
   public SfdcClient sfdcClient() { return new SfdcClient(this); }
-  public SfdcClient sfdcClient(String username, String password, boolean isSandbox) { return new SfdcClient(this, username, password, isSandbox); }
+  public SfdcClient sfdcClient(String clientId, String clientSecret, String myDomainUrl) { return new SfdcClient(this, clientId, clientSecret, myDomainUrl); }
   public SfdcBulkClient sfdcBulkClient() { return new SfdcBulkClient(this); }
   public SfdcMetadataClient sfdcMetadataClient() { return new SfdcMetadataClient(this); }
   public StripeClient stripeClient() { return new StripeClient(this); }
