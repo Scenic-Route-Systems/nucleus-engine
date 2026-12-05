@@ -5,10 +5,10 @@
 package com.impactupgrade.nucleus.environment;
 
 import com.google.common.base.Strings;
-import org.apache.http.client.utils.URLEncodedUtils;
+import org.apache.hc.core5.net.WWWFormCodec;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.ws.rs.core.MultivaluedMap;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.core.MultivaluedMap;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 
@@ -101,8 +101,11 @@ public class EnvironmentFactory {
         env.getOtherContext().put(headerName, request.getHeader(headerName));
       }
 
-      URLEncodedUtils.parse(request.getQueryString(), StandardCharsets.UTF_8).forEach(
-          pair -> env.getOtherContext().put(pair.getName(), pair.getValue()));
+      // unlike httpclient 4's URLEncodedUtils, WWWFormCodec returns null (not an empty list) for a null query string
+      if (request.getQueryString() != null) {
+        WWWFormCodec.parse(request.getQueryString(), StandardCharsets.UTF_8).forEach(
+            pair -> env.getOtherContext().put(pair.getName(), pair.getValue()));
+      }
 
       env.getOtherContext().put("uri", request.getRequestURI());
     }

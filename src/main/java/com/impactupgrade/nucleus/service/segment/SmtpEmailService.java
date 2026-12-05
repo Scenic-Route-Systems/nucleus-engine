@@ -6,13 +6,13 @@ package com.impactupgrade.nucleus.service.segment;
 
 import com.google.common.base.Strings;
 import com.impactupgrade.nucleus.environment.Environment;
-import com.sun.mail.smtp.SMTPTransport;
 
-import javax.mail.Message;
-import javax.mail.MessagingException;
-import javax.mail.Session;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
+import jakarta.mail.Message;
+import jakarta.mail.MessagingException;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 import java.util.Date;
 import java.util.Properties;
 
@@ -54,10 +54,10 @@ public abstract class SmtpEmailService implements EmailService {
       }
       msg.setSentDate(new Date());
 
-      SMTPTransport t = (SMTPTransport) session.getTransport("smtp");
-      t.connect(host(), username(), password());
-      t.sendMessage(msg, msg.getAllRecipients());
-      t.close();
+      try (Transport t = session.getTransport("smtp")) {
+        t.connect(host(), username(), password());
+        t.sendMessage(msg, msg.getAllRecipients());
+      }
     } catch (MessagingException e) {
       env.logJobWarn("email failed", e);
     }

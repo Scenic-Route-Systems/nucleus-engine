@@ -52,7 +52,7 @@ import static com.impactupgrade.nucleus.util.HttpClient.get;
 import static com.impactupgrade.nucleus.util.HttpClient.post;
 import static com.impactupgrade.nucleus.util.HttpClient.put;
 import static com.impactupgrade.nucleus.util.Utils.getZonedDateTimeFromDateTimeString;
-import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 public class BloomerangCrmService implements CrmService {
 

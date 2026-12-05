@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -196,12 +195,12 @@ public class BrevoCommunicationService extends AbstractCommunicationService {
     createContact.setEmailBlacklisted(!crmContact.canReceiveEmail());
     createContact.setUpdateEnabled(true); // to allow upsert
 
-    Properties attributes = new Properties();
+    Map<String, Object> attributes = new HashMap<>();
     if (!Strings.isNullOrEmpty(crmContact.firstName)) {
-      attributes.setProperty(FIRSTNAME, crmContact.firstName);
+      attributes.put(FIRSTNAME, crmContact.firstName);
     }
     if (!Strings.isNullOrEmpty(crmContact.lastName)) {
-      attributes.setProperty(LASTNAME, crmContact.lastName);
+      attributes.put(LASTNAME, crmContact.lastName);
     }
     attributes.putAll(customFields);
 
@@ -209,13 +208,13 @@ public class BrevoCommunicationService extends AbstractCommunicationService {
     if (tags != null && !tags.isEmpty()) {
       tagsString = tags.stream().collect(Collectors.joining(", "));
     }
-    attributes.setProperty(TAGS, tagsString);
+    attributes.put(TAGS, tagsString);
 
     // don't blacklist anyone if sms is not actually enabled
     if (brevoConfig.enableSms) {
       if (smsAllowed(brevoConfig, crmContact)) {
         createContact.setSmsBlacklisted(false);
-        attributes.setProperty(SMS, crmContact.phoneNumberForSMS());
+        attributes.put(SMS, crmContact.phoneNumberForSMS());
       } else {
         createContact.setSmsBlacklisted(true);
       }

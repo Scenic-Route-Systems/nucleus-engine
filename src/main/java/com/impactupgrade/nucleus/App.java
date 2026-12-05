@@ -17,25 +17,41 @@ import com.impactupgrade.nucleus.controller.StripeController;
 import com.impactupgrade.nucleus.controller.TwilioController;
 import com.impactupgrade.nucleus.environment.EnvironmentFactory;
 import com.impactupgrade.nucleus.security.SecurityExceptionMapper;
+import jakarta.ws.rs.Path;
+import org.eclipse.jetty.ee11.servlet.DefaultServlet;
+import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee11.servlet.ServletHolder;
+import org.eclipse.jetty.ee11.servlet.SessionHandler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
-import org.eclipse.jetty.server.session.SessionHandler;
-import org.eclipse.jetty.servlet.DefaultServlet;
-import org.eclipse.jetty.servlet.FilterHolder;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.servlets.CrossOriginFilter;
+import org.eclipse.jetty.server.handler.CrossOriginHandler;
+import org.glassfish.jersey.internal.inject.Providers;
 import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.servlet.ServletContainer;
 
-import javax.servlet.DispatcherType;
-import java.util.EnumSet;
+import java.util.Set;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class App {
 
   // $PORT env var provided by Heroku
   private static final int PORT = Integer.parseInt(System.getenv("PORT") != null ? System.getenv("PORT") : "9009");
+
+  // Jersey warns that every controller registered as an instance "will be ignored", but still binds it as a resource:
+  // its runtime check looks for the instance's class among resource classes, not resource instances. Controllers are
+  // registered as instances so orgs can override them, so drop only that warning, and only for @Path classes.
+  // See https://github.com/eclipse-ee4j/jersey/issues/3700
+  // Static, since java.util.logging holds loggers weakly and would otherwise discard the filter.
+  private static final Logger JERSEY_PROVIDERS_LOGGER = Logger.getLogger(Providers.class.getName());
+  private static final Pattern INSTANCE_RESOURCE_WARNING = Pattern.compile(
+      "A provider (\\S+) registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime");
+  static {
+    JERSEY_PROVIDERS_LOGGER.setFilter(record -> !isInstanceResourceWarning(record));
+  }
 
   protected final EnvironmentFactory envFactory;
 
@@ -62,19 +78,19 @@ public class App {
     context.setContextPath("/");
     context.setSessionHandler(new SessionHandler());
 
-    // CORS
-    FilterHolder cors = context.addFilter(CrossOriginFilter.class, "/*", EnumSet.of(DispatcherType.REQUEST));
-    cors.setInitParameter(CrossOriginFilter.ALLOWED_ORIGINS_PARAM, "*");
-    cors.setInitParameter(CrossOriginFilter.ACCESS_CONTROL_ALLOW_ORIGIN_HEADER, "*");
-    cors.setInitParameter(CrossOriginFilter.ALLOWED_METHODS_PARAM, "GET,POST,PUT,DELETE,OPTIONS,HEAD");
-    cors.setInitParameter(CrossOriginFilter.ALLOWED_HEADERS_PARAM, "Accept,Authorization,Content-Type,CSRF-Token,Nucleus-Api-Key,Origin,X-Requested-By,X-Requested-With");
+    // CORS, handled in front of the servlet context. Preflight (OPTIONS) requests are answered here and never reach
+    // Jersey. Credentials stay disallowed (the default): with any origin allowed, enabling them would let any site
+    // make cookie-bearing requests. API auth uses headers instead (Nucleus-Api-Key, Authorization).
+    CrossOriginHandler cors = new CrossOriginHandler();
+    cors.setAllowedOriginPatterns(Set.of("*"));
+    cors.setAllowedMethods(Set.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"));
+    cors.setAllowedHeaders(Set.of("Accept", "Authorization", "Content-Type", "CSRF-Token", "Nucleus-Api-Key", "Origin",
+        "X-Requested-By", "X-Requested-With"));
+    cors.setHandler(context);
 
     // API/REST (Jersey)
     ResourceConfig apiConfig = new ResourceConfig();
 
-    // TODO: I DO NOT UNDERSTAND WHY THIS IS NEEDED. The above CrossOriginFilter is supposed to work at the underlying
-    //  Jetty level, but we hit CORS errors without this Jersey level in the mix as well.
-    apiConfig.register(new CORSFilter());
     apiConfig.register(new SecurityExceptionMapper());
     apiConfig.register(MultiPartFeature.class);
 
@@ -98,14 +114,32 @@ public class App {
     ServletHolder defaultServlet = new ServletHolder("default", DefaultServlet.class);
     context.addServlet(defaultServlet, "/");
 
-    server.setHandler(context);
-    server.start();
-
+    // Before start: Jetty 12 rejects context changes (ex: setBaseResource) once the context is started.
     registerServlets(context);
+
+    server.setHandler(cors);
+    server.start();
   }
 
   public void stop() throws Exception {
     server.stop();
+  }
+
+  private static boolean isInstanceResourceWarning(LogRecord record) {
+    if (record.getMessage() == null) {
+      return false;
+    }
+
+    Matcher matcher = INSTANCE_RESOURCE_WARNING.matcher(record.getMessage());
+    if (!matcher.find()) {
+      return false;
+    }
+
+    try {
+      return Class.forName(matcher.group(1)).isAnnotationPresent(Path.class);
+    } catch (ClassNotFoundException e) {
+      return false;
+    }
   }
 
   /**

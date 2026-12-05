@@ -12,15 +12,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Strings;
 import com.impactupgrade.nucleus.environment.Environment;
 import com.impactupgrade.nucleus.util.HttpClient;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpPatch;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.StringEntity;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.hc.client5.http.classic.methods.HttpPatch;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.http.io.entity.StringEntity;
 
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -178,7 +178,8 @@ public class DynamicsCrmClient extends OAuthClient {
   private void patch(String url, MultivaluedMap<String, Object> headers, Object entity) throws JsonProcessingException {
     HttpPatch httpPatch = new HttpPatch(url);
 
-    headers.forEach((key, value) -> httpPatch.setHeader(key, value.toString()));
+    // MultivaluedMap values are lists: add each value, since the list's toString() would send "[Bearer ...]"
+    headers.forEach((key, values) -> values.forEach(value -> httpPatch.addHeader(key, value.toString())));
 
     ObjectMapper objectMapper = new ObjectMapper();
     objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
@@ -187,18 +188,21 @@ public class DynamicsCrmClient extends OAuthClient {
     httpPatch.setEntity(new StringEntity(json, ContentType.APPLICATION_JSON));
 
     try (CloseableHttpClient client = HttpClients.createDefault()) {
-      CloseableHttpResponse response = client.execute(httpPatch);
-      int statusCode = response.getStatusLine().getStatusCode();
-      if (statusCode < 300) {
-        String responseBody = response.getEntity() != null ? response.getEntity().toString() : null;
-        if (Strings.isNullOrEmpty(responseBody)) {
-          env.logJobInfo("PATCH OK: url={} code={} (empty response body)", url, statusCode);
+      // the response handler variant consumes the body and releases the connection
+      client.execute(httpPatch, response -> {
+        int statusCode = response.getCode();
+        String responseBody = response.getEntity() != null ? EntityUtils.toString(response.getEntity()) : null;
+        if (statusCode < 300) {
+          if (Strings.isNullOrEmpty(responseBody)) {
+            env.logJobInfo("PATCH OK: url={} code={} (empty response body)", url, statusCode);
+          } else {
+            env.logJobInfo("PATCH OK: url={} code={} response body={}", url, statusCode, responseBody);
+          }
         } else {
-          env.logJobInfo("PATCH OK: url={} code={} response body={}", url, statusCode, responseBody);
+          env.logJobError("PATCH failed: url={} code={} message={}", url, statusCode, responseBody);
         }
-      } else {
-        env.logJobError("PATCH failed: url={} code={} message={}", url, statusCode, response.getEntity().toString());
-      }
+        return null;
+      });
     } catch (IOException e) {
       env.logJobError("PATCH failed: {}", e);
     }

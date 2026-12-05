@@ -18,7 +18,7 @@ import com.impactupgrade.nucleus.util.Utils;
 import com.sforce.soap.partner.QueryResult;
 import com.sforce.soap.partner.sobject.SObject;
 import com.sforce.ws.ConnectionException;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ArrayUtils;
 
 import java.io.IOException;
@@ -37,7 +37,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static com.impactupgrade.nucleus.util.HttpClient.post;
-import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 public class SfdcClient extends SFDCPartnerAPIClient {
 

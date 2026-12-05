@@ -4,7 +4,7 @@
 
 package com.impactupgrade.nucleus.model;
 
-import javax.ws.rs.FormParam;
+import jakarta.ws.rs.FormParam;
 import java.util.Optional;
 
 public class ManageDonationFormData {

@@ -10,7 +10,7 @@ import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 
-import javax.persistence.NoResultException;
+import jakarta.persistence.NoResultException;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
@@ -44,7 +44,7 @@ public class HibernateDao<I extends Serializable, E> {
   }
 
   public E insert(E entity, Session session) {
-    session.save(entity);
+    session.persist(entity);
     return entity;
   }
 
@@ -56,7 +56,7 @@ public class HibernateDao<I extends Serializable, E> {
 
   public Optional<E> getById(I id, Session session) {
     try {
-      E entity = session.get(clazz, id);
+      E entity = session.find(clazz, id);
       return Optional.ofNullable(entity);
     } catch (NoResultException e) {
       return Optional.empty();
@@ -191,7 +191,8 @@ public class HibernateDao<I extends Serializable, E> {
     if (Objects.isNull(entity)) {
       return null;
     }
-    session.update(entity);
+    // merge returns a managed copy; keep returning the caller's instance, as update() did
+    session.merge(entity);
     return entity;
   }
 
@@ -210,7 +211,8 @@ public class HibernateDao<I extends Serializable, E> {
     if (Objects.isNull(entity)) {
       return;
     }
-    session.delete(entity);
+    // remove requires a managed instance
+    session.remove(session.contains(entity) ? entity : session.merge(entity));
   }
 
   public void deleteById(I id) {
@@ -222,8 +224,8 @@ public class HibernateDao<I extends Serializable, E> {
   }
 
   public void deleteById(I id, Session session) {
-    E entity = session.get(clazz, id);
-    session.delete(entity);
+    E entity = session.find(clazz, id);
+    session.remove(entity);
   }
 
   public Session openSession() {

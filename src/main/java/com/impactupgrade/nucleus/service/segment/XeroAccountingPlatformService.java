@@ -13,7 +13,7 @@ import com.google.api.client.auth.oauth2.TokenResponseException;
 import com.google.api.client.http.BasicAuthentication;
 import com.google.api.client.http.GenericUrl;
 import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.jackson2.JacksonFactory;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.impactupgrade.nucleus.dao.HibernateDao;
@@ -120,7 +120,7 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
         contacts.setContacts(crmContacts.stream().map(this::toContact).toList());
         try {
             Contacts upsertedContacts = callWithRetries(() -> xeroApi.updateOrCreateContacts(
-                getAccessToken(xeroApi.getApiClient()), xeroTenantId, contacts, SUMMARIZE_ERRORS));
+                getAccessToken(xeroApi.getApiClient()), xeroTenantId, contacts, SUMMARIZE_ERRORS, null));
             int index = 0;
             List<Contact> contactsToRetry = new ArrayList<>();
             List<String> processedIds = new ArrayList<>();
@@ -157,7 +157,7 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
             if (!contactsToRetry.isEmpty()) {
                 contacts.setContacts(contactsToRetry);
                 upsertedContacts = callWithRetries(() -> xeroApi.updateOrCreateContacts(
-                    getAccessToken(xeroApi.getApiClient()), xeroTenantId, contacts, SUMMARIZE_ERRORS));
+                    getAccessToken(xeroApi.getApiClient()), xeroTenantId, contacts, SUMMARIZE_ERRORS, null));
                 processedIds.addAll(upsertedContacts.getContacts().stream().map(c -> c.getContactID().toString()).toList());
             }
             return processedIds;
@@ -181,7 +181,11 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
             null,
             includeArchived,
 //            Boolean summaryOnly
-            true
+            true,
+//            String searchTerm,
+            null,
+//            Integer pageSize
+            null
         ));
         return contacts.getContacts();
     }
@@ -266,7 +270,7 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
                 env.logJobInfo("inserting {} invoices", invoices.size());
                 Invoices invoicesPost = new Invoices();
                 invoicesPost.setInvoices(invoices);
-                Invoices createdInvoices = callWithRetries(() -> xeroApi.updateOrCreateInvoices(getAccessToken(xeroApi.getApiClient()), xeroTenantId, invoicesPost, SUMMARIZE_ERRORS, UNITDP));
+                Invoices createdInvoices = callWithRetries(() -> xeroApi.updateOrCreateInvoices(getAccessToken(xeroApi.getApiClient()), xeroTenantId, invoicesPost, SUMMARIZE_ERRORS, UNITDP, null, null));
                 createdInvoices.getInvoices().stream().filter(i -> !i.getValidationErrors().isEmpty())
                     .forEach(i -> env.logJobWarn(i.getReference() + " failed to insert: " + i));
                 createdInvoices.getInvoices().stream().filter(i -> i.getValidationErrors().isEmpty())
@@ -314,7 +318,11 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
                 // Integer unitdp
                 null,
                 // Boolean summaryOnly
-                false //The supplied filter (where) is unavailable on this endpoint when summaryOnly=true
+                false, //The supplied filter (where) is unavailable on this endpoint when summaryOnly=true
+                // Integer pageSize
+                null,
+                // String searchTerm
+                null
             ));
             List<Invoice> pageInvoices = invoices.getInvoices();
             allInvoices.addAll(pageInvoices);
@@ -337,7 +345,7 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
         while (anotherPage) {
             final int _page = page;
             BankTransactions bankTransactions = callWithRetries(() -> xeroApi.getBankTransactions(
-                getAccessToken(xeroApi.getApiClient()), xeroTenantId, null, where, null, _page, null));
+                getAccessToken(xeroApi.getApiClient()), xeroTenantId, null, where, null, _page, null, null, null));
             List<BankTransaction> pageBankTransactions = bankTransactions.getBankTransactions();
             allTransactions.addAll(pageBankTransactions);
             if (pageBankTransactions.size() < 100) {
@@ -368,7 +376,7 @@ public class XeroAccountingPlatformService implements AccountingPlatformService 
             env.logJobInfo("token expired; jwt={} now={}; refreshing...", jwt.getExpiresAt().getTime(), now);
 
             try {
-                TokenResponse tokenResponse = new RefreshTokenRequest(new NetHttpTransport(), new JacksonFactory(),
+                TokenResponse tokenResponse = new RefreshTokenRequest(new NetHttpTransport(), GsonFactory.getDefaultInstance(),
                         new GenericUrl(tokenServerUrl), refreshToken)
                         .setClientAuthentication(new BasicAuthentication(this.clientId, this.clientSecret))
                         .execute();

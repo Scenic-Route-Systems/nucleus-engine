@@ -28,7 +28,7 @@ import com.impactupgrade.nucleus.model.ManageDonationEvent;
 import com.impactupgrade.nucleus.model.PagedResults;
 import com.impactupgrade.nucleus.util.Utils;
 import com.microsoft.graph.models.Site;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
@@ -110,11 +110,11 @@ public class SharePointCrmService implements CrmService {
     protected List<Map<String, String>> downloadCsvData(String filePath) {
         EnvironmentConfig.SharePointPlatform sharepoint = env.getConfig().sharePoint;
         Site site = msGraphClient.getSubSite(sharepoint.rootSiteHostname, sharepoint.subSiteName);
-        env.logJobInfo("downloading data for {}/{}...", site.id, filePath);
+        env.logJobInfo("downloading data for {}/{}...", site.getId(), filePath);
 
         List<Map<String, String>> csvData = new ArrayList<>();
 
-        try (InputStream inputStream = msGraphClient.getSiteDriveItemByPath(site.id, filePath)) {
+        try (InputStream inputStream = msGraphClient.getSiteDriveItemByPath(site.getId(), filePath)) {
             if (filePath.endsWith("csv")) {
                 csvData.addAll(Utils.getCsvData(inputStream));
             } else if (filePath.endsWith("xlsx")) {
@@ -123,7 +123,7 @@ public class SharePointCrmService implements CrmService {
                 throw new RuntimeException("unexpected file extension for filePath " + filePath);
             }
         } catch (IOException e) {
-            env.logJobError("unable to download CSV data for {} {}", site.id, filePath, e);
+            env.logJobError("unable to download CSV data for {} {}", site.getId(), filePath, e);
         }
 
         return csvData;

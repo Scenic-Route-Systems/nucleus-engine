@@ -4,43 +4,32 @@
 
 package com.impactupgrade.nucleus.entity;
 
-import com.vladmihalcea.hibernate.type.json.JsonType;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
-import org.hibernate.annotations.TypeDef;
-
-import javax.persistence.CollectionTable;
-import javax.persistence.Column;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.LinkedList;
 import java.util.List;
 
 @Entity
 @Table(name = "core_job")
-@TypeDef(name = "json", typeClass = JsonType.class)
 public class Job {
 
   @Id
-  @GeneratedValue(generator = "job_id_generator")
-  @GenericGenerator(
-      name = "job_id_generator",
-      strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-      parameters = {
-          @Parameter(name = "sequence_name", value = "core_job_id_seq"),
-          @Parameter(name = "initial_value", value = "1"),
-          @Parameter(name = "increment_size", value = "1")
-      }
-  )
+  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "job_id_generator")
+  // allocationSize must match the DB sequence's increment (1); Hibernate's default of 50 fails validation at startup
+  @SequenceGenerator(name = "job_id_generator", sequenceName = "core_job_id_seq", initialValue = 1, allocationSize = 1)
   public Long id;
 
   @Column(name = "trace_id")

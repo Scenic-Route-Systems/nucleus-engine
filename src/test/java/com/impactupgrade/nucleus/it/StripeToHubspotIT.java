@@ -25,8 +25,8 @@
 //import org.apache.commons.lang3.RandomStringUtils;
 //import org.junit.jupiter.api.Test;
 //
-//import javax.ws.rs.client.Entity;
-//import javax.ws.rs.core.Response;
+//import jakarta.ws.rs.client.Entity;
+//import jakarta.ws.rs.core.Response;
 //import java.text.SimpleDateFormat;
 //import java.util.Calendar;
 //import java.util.Collections;

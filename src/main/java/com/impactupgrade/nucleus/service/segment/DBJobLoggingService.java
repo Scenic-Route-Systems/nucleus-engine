@@ -15,7 +15,7 @@ import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 
-import javax.persistence.NoResultException;
+import jakarta.persistence.NoResultException;
 import java.time.Instant;
 import java.util.List;
 import java.util.TimeZone;
@@ -115,7 +115,11 @@ public class DBJobLoggingService implements JobLoggingService {
   private Job saveOrUpdateJob(Job job) {
     try (Session session = openSession()) {
       Transaction transaction = session.beginTransaction();
-      session.saveOrUpdate(job);
+      if (job.id == null) {
+        session.persist(job);
+      } else {
+        session.merge(job);
+      }
       transaction.commit();
     }
     return job;
