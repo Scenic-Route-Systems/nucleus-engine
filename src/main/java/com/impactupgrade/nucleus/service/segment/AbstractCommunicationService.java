@@ -318,12 +318,14 @@ public abstract class AbstractCommunicationService implements CommunicationServi
       // Execute batch upsert
       executeBatchUpsert(contactsToUpsert, contactsCustomFields, activeTags, existingContacts, config, communicationList);
 
-      // Archive contacts that should be unsubscribed
-      Set<String> emailsToArchive = contactsToArchive.stream()
-          .map(crmContact -> crmContact.email.toLowerCase(Locale.ROOT))
-          .collect(Collectors.toSet());
-      emailsToArchive.retainAll(existingContacts.emailsToIds.keySet());
-      executeBatchArchive(emailsToArchive, existingContacts, config, communicationList);
+      if (config.enableSyncArchive) {
+        // Archive contacts that should be unsubscribed
+        Set<String> emailsToArchive = contactsToArchive.stream()
+            .map(crmContact -> crmContact.email.toLowerCase(Locale.ROOT))
+            .collect(Collectors.toSet());
+        emailsToArchive.retainAll(existingContacts.emailsToIds.keySet());
+        executeBatchArchive(emailsToArchive, existingContacts, config, communicationList);
+      }
 
     } catch (Exception e) {
       env.logJobWarn("{} syncContacts failed", name(), e);

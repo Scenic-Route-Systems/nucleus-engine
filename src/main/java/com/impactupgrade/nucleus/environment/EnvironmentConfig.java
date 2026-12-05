@@ -335,6 +335,9 @@ public class EnvironmentConfig implements Serializable {
     public boolean enableEmail = true;
     public boolean enableSms = false;
 
+    // During contact syncs, archive contacts that are unsubscribed/bounced in the CRM.
+    public boolean enableSyncArchive = true;
+
     public String country;
     public String countryCode;
   }
